@@ -1,0 +1,31 @@
+{
+  "enabled": true,
+  "intervalMinutes": 30,
+  "autoStart": true,
+  "autoLaunch": true,
+  "userName": "Sam",
+  "quietHours": {
+    "enabled": false,
+    "start": "22:00",
+    "end": "08:00"
+  },
+  "avatarMode": "random",
+  "fixedAvatar": "lavender",
+  "enabledAvatars": [
+    "lavender",
+    "ruby",
+    "scarlet",
+    "pearl",
+    "mint"
+  ],
+  "messageMode": "random",
+  "fixedMessage": 0,
+  "useDefaultMessages": true,
+  "customMessages": [],
+  "steps": 3,
+  "size": "medium",
+  "autoDismissSeconds": 45,
+  "snoozeMinutes": 10,
+  "sound": true,
+  "firstRunDone": true
+}
