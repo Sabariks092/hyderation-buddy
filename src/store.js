@@ -23,6 +23,11 @@ const DEFAULTS = {
   snoozeMinutes: 10,
   sound: true,
   firstRunDone: false,
+  // Break reminders: alarm-style times (once, every day, or chosen weekdays) and intervals.
+  // item: { id, enabled, label, message, mode: 'alarm' | 'interval',
+  //         time: 'HH:MM', repeat: 'once' | 'daily' | 'days', date: 'YYYY-MM-DD', days: [0-6, Sunday = 0],
+  //         everyMinutes, from: 'HH:MM', to: 'HH:MM' }
+  breaks: { enabled: true, items: [] },
 };
 
 class Store {
@@ -63,6 +68,16 @@ class Store {
     return count;
   }
   addDrink() { return this._setToday(this.todayCount() + 1); }
+  // breaks taken today
+  breaksToday() {
+    const b = this.state.breaks || {};
+    return b.date === new Date().toDateString() ? b.count | 0 : 0;
+  }
+  addBreak() {
+    this.state.breaks = { date: new Date().toDateString(), count: this.breaksToday() + 1 };
+    this.saveState();
+    return this.state.breaks.count;
+  }
   resetToday() { return this._setToday(0); }
   // the last `days` days, oldest first, ending today
   history(days = 7) {

@@ -4,9 +4,11 @@
 
 # Sipsitter
 
-**Laddoo, your little sipsitter, walks onto your screen and reminds you to drink water.**
+**Laddoo, your little sipsitter, walks onto your screen to remind you to drink water and take breaks.**
 
-[![Download](https://img.shields.io/badge/Download-v1.3.1-1f8ee0?style=for-the-badge)](https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.3.1/Hydration-Buddy-Setup-1.3.1.exe)
+🌐 [sipsitter.web.app](https://sipsitter.web.app)
+
+[![Download](https://img.shields.io/badge/Download-v1.4.0-1f8ee0?style=for-the-badge)](https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.4.0/Sipsitter-Setup-1.4.0.exe)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-4cb6f5?style=for-the-badge&logo=windows&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-33-19324a?style=for-the-badge&logo=electron&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-2c8a62?style=for-the-badge)
@@ -30,13 +32,29 @@ edge of your screen in one of five looks, waves, and shows a friendly message. C
 **I drank it**, snooze, or dismiss, and Laddoo walks away again.
 
 <div align="center">
-<img src="docs/reminder.png" width="420" alt="A reminder bubble saying hello and asking you to drink water">
+<img src="docs/reminder.png" width="420" alt="A water reminder card from Laddoo">
+</div>
+
+## 🧘 Break reminders (new in 1.4)
+
+Laddoo also reminds you to step away from the screen. She walks in, does a big stretch with you and
+shows a calm green card: tap **I took a break** and she keeps count for the day.
+
+- ⏰ **At a set time:** once, every day, Mon–Fri, or the days you pick (lunch, an evening walk…)
+- 🔁 **Every few minutes:** every 20, 45, 60 minutes or any interval, between the hours you work, on the days you choose
+- ⚡ **One-click presets:** hourly break, stretch every 45 min, 20-20-20 eye break, lunch at 1 PM, evening walk
+- 💬 **Your own words:** each break can have its own name and message
+- 🤝 **Plays nicely with water reminders:** a break that comes due while a water reminder is showing waits its turn
+
+<div align="center">
+<img src="docs/break-reminder.png" width="420" alt="A green break reminder card from Laddoo">
 </div>
 
 ## ✨ Features
 
 | | |
 |---|---|
+| 🧘 **Break reminders** | Set like alarms (once, every day, chosen days) or every few minutes, with presets |
 | 🚶‍♀️ **Meet Laddoo** | Your hand-drawn assistant in five looks, with smooth walk, turn, wave and idle animations |
 | 📊 **Hydration dashboard** | A 7-day chart of your glasses per day, today's total, weekly total and daily average |
 | ⏰ **Flexible schedule** | Remind every 1 to 480 minutes, with one-click presets from 15 minutes to 2 hours |
@@ -57,15 +75,21 @@ edge of your screen in one of five looks, waves, and shows a friendly message. C
 
 <br><br>
 
-**Choose who visits you**
+**Choose Laddoo's look**
 
-<img src="docs/avatars.png" width="720" alt="Avatar picker showing Lavender, Mint, Pearl, Ruby and Scarlet">
+<img src="docs/avatars.png" width="720" alt="Choosing Laddoo's look: Lavender, Mint, Pearl, Ruby and Scarlet">
+
+<br><br>
+
+**Breaks your way**
+
+<img src="docs/breaks.png" width="720" alt="Break reminder settings with presets and a list of scheduled breaks">
 
 </div>
 
 ## 📥 Install
 
-1. [Download the Sipsitter installer](https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.3.1/Hydration-Buddy-Setup-1.3.1.exe).
+1. [Download the Sipsitter installer](https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.4.0/Sipsitter-Setup-1.4.0.exe).
 2. Run the installer and follow the steps.
 3. Laddoo greets you a few seconds after the first launch. After that, look for the Sipsitter icon in the system tray.
 
@@ -75,8 +99,8 @@ edge of your screen in one of five looks, waves, and shows a friendly message. C
 ## 🎮 Using it
 
 - **Tray icon, left click:** open settings and the dashboard.
-- **Tray icon, right click:** remind me now, log a glass, pause for an hour, turn reminders on or off, quit.
-- **Reminder bubble:** *I drank it* adds a glass to today's count, *Snooze* brings Laddoo back later, *✕* dismisses.
+- **Tray icon, right click:** remind me now, take a break now, log a glass, pause for an hour, turn reminders on or off, quit.
+- **Reminder bubble:** *I drank it* adds a glass to today's count, *Snooze* brings Laddoo back later, *✕* dismisses. On a break card, *I took a break* adds to today's breaks.
 - **Dashboard:** the *Reset* button sets today's count back to zero. Earlier days are kept.
 
 ## 🧑‍🤝‍🧑 Meet Laddoo

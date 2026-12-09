@@ -3,7 +3,7 @@
 // The app unpacks each file back into a sprite sheet when it loads (src/sprites.js).
 // The PNG sheets stay on disk as the source; only the .avif files are packaged (package.json "files").
 //
-// usage: node scripts/to-avif.js [avatarId ...]      (CRF=<n> to change quality, lower = better)
+// usage: node scripts/to-avif.js [avatarId ...] [--seq=name,name]   (CRF=<n> to change quality, lower = better)
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -49,11 +49,13 @@ async function encode(avatar, name, frames) {
 }
 
 (async () => {
-  const want = process.argv.slice(2);
+  const seqArg = process.argv.find((a) => a.startsWith('--seq='));
+  const only = seqArg ? seqArg.slice(6).split(',').filter(Boolean) : null;
+  const want = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   const list = manifest.avatars.filter((a) => !want.length || want.includes(a.id));
   let before = 0, after = 0;
   const jobs = [];
-  for (const av of list) for (const [name, sq] of Object.entries(manifest.sequences)) jobs.push([av.id, name, sq.frames]);
+  for (const av of list) for (const [name, sq] of Object.entries(manifest.sequences)) if (!only || only.includes(name)) jobs.push([av.id, name, sq.frames]);
   const workers = Array.from({ length: Math.max(1, Math.min(6, require('os').cpus().length - 1)) }, async () => {
     for (let j; (j = jobs.shift());) {
       const [a, b] = await encode(...j);

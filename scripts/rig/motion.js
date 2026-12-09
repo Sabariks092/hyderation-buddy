@@ -286,6 +286,68 @@ function idleSeq() {
   return { frames, loop: true, cycleDx: 0 };
 }
 
+// ------------------------------------------------------------------ break reminder
+// Arms up in a wide V (the bottle hand too), a yawn, a slow lean to each side, then back to rest.
+const STRETCH_L = { f1: 6, a1: 128, f2: 4, a2: 152, wave: true, handRot: -10 };
+const STRETCH_R = { f1: 8, a1: 118, f2: 6, a2: 146 };
+function stretchSeq() {
+  const N = 96;
+  const frames = [];
+  for (let i = 0; i < N; i++) {
+    const t = i / FPS;
+    const up = smoothstep(0.05, 0.6, t) * (1 - smoothstep(2.45, 3.0, t));
+    const swayW = smoothstep(0.55, 0.85, t) * (1 - smoothstep(2.2, 2.5, t));
+    const side = Math.sin(((t - 0.6) / 1.7) * 2 * Math.PI) * swayW; // left, right, back to centre
+    const yawn = t > 0.3 && t < 1.15;
+    const reach = 1 + 0.06 * Math.sin(Math.PI * smoothstep(0.4, 1.0, t));
+    frames.push({
+      pose: basePose({
+        arms: {
+          L: Object.assign(lerpArm(REST.L, { ...STRETCH_L, a1: STRETCH_L.a1 - 10 * side, a2: STRETCH_L.a2 - 8 * side }, up), { wave: up > 0.35 }),
+          R: lerpArm(REST.R, { ...STRETCH_R, a1: STRETCH_R.a1 + 10 * side, a2: STRETCH_R.a2 + 8 * side }, up),
+        },
+        lean: 0,
+        hipX: 0,
+        headTilt: 9 * side + 3 * up,
+        headDx: 6 * side,
+        hipY: STAND_Y - 6 * up * (reach - 1) / 0.06 + 3 * Math.sin(Math.PI * smoothstep(2.5, 3.1, t)),
+        eyes: yawn ? 'closed' : t > 2.5 ? 'happy' : up > 0.5 ? 'happy' : 'open',
+        mouth: yawn ? 'o' : 'smile',
+        hairSway: 7 * side,
+        breath: 0.5 + 0.5 * up,
+        bottleTilt: -6 + 10 * side,
+      }),
+      x: 0,
+    });
+  }
+  return { frames, loop: false };
+}
+// relaxed loop while the break message is open: hand on hip, slow sway and soft head rolls
+const HAND_ON_HIP = { f1: -14, a1: 46, f2: -34, a2: -52 };
+function breakIdleSeq() {
+  const N = 96;
+  const frames = [];
+  for (let i = 0; i < N; i++) {
+    const t = i / N, w = 2 * Math.PI * t;
+    const blink = i >= 60 && i <= 63;
+    frames.push({
+      pose: basePose({
+        arms: { L: { ...HAND_ON_HIP, f1: HAND_ON_HIP.f1 + 1.5 * Math.sin(w) }, R: { ...REST.R, f2: REST.R.f2 + 5 * Math.sin(w) } },
+        eyes: blink ? 'closed' : t > 0.25 && t < 0.5 ? 'happy' : 'open',
+        breath: 0.5 + 0.5 * Math.sin(w),
+        hipY: STAND_Y + 1.4 * Math.sin(w),
+        headTilt: 6 * Math.sin(w),
+        headDx: 3 * Math.sin(w),
+        headDy: 1.6 * Math.cos(w),
+        hairSway: 4 * Math.sin(w - 0.6),
+        bottleTilt: -6 + 4 * Math.sin(w),
+      }),
+      x: 0,
+    });
+  }
+  return { frames, loop: true, cycleDx: 0 };
+}
+
 function buildSequences() {
   return {
     walkLeft: walkLoop(1),
@@ -300,6 +362,8 @@ function buildSequences() {
     })),
     startRight: startSeq(-1),
     walkRight: walkLoop(-1),
+    stretch: stretchSeq(),
+    breakIdle: breakIdleSeq(),
   };
 }
 

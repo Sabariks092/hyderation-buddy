@@ -10,7 +10,8 @@
 //   manifest.json             frame timing + per-frame hip displacement
 //   tray.png, icon.png, build/icon.png, build/icon.ico
 //
-// usage: node scripts/generate-assets.js [avatarId ...]
+// usage: node scripts/generate-assets.js [avatarId ...] [--seq=name,name]
+//   --seq renders only those sequences; the other sheets, previews, portraits and icons stay as they are
 const fs = require('fs');
 const path = require('path');
 const { fork } = require('child_process');
@@ -78,9 +79,10 @@ function renderSprite(body, av, w, h, view) {
 }
 const FRAME_VIEW = [-ANCHOR_X / SCALE, -GROUND_Y / SCALE, FW / SCALE, FH / SCALE];
 
-function generateAvatar(av) {
+function generateAvatar(av, only) {
   const hd = buildHead(av), seqs = buildSequences();
   for (const [name, sq] of Object.entries(seqs)) {
+    if (only && !only.includes(name)) continue;
     const t0 = Date.now(), n = sq.frames.length, rows = Math.ceil(n / COLS);
     const W = COLS * FW, sheet = Buffer.alloc(W * rows * FH * 4);
     sq.frames.forEach((fr, i) => {
@@ -91,13 +93,14 @@ function generateAvatar(av) {
     writeAll(`${av.id}/${name}.png`, encodeSmallPNG(W, rows * FH, sheet));
     console.log(`  ${av.id}/${name}.png (${n} frames, ${Date.now() - t0}ms)`);
   }
+  if (only) return;
   const still = seqs.idle.frames[0].pose;
   writeAll(`${av.id}/preview.png`, encodeSmallPNG(FW, FH, renderSprite(drawCharacter(still, av, hd, 'pv'), av, FW, FH, FRAME_VIEW)));
   const bun = av.id === 'pearl', size = bun ? 400 : 350;
   writeAll(`${av.id}/portrait.png`, encodeSmallPNG(256, 256, renderSprite(drawCharacter(still, av, hd, 'pt'), av, 256, 256, [-size / 2, (bun ? 105 : 140) - 805, size, size])));
 }
 
-async function writeShared() {
+async function writeShared(only) {
   const seqs = buildSequences();
   const manifest = {
     version: 1, fps: FPS, frameW: FW, frameH: FH, cols: COLS, scale: 1.2, anchorX: ANCHOR_X, groundY: GROUND_Y,
@@ -112,17 +115,19 @@ async function writeShared() {
   }
   writeAll('manifest.json', JSON.stringify(manifest, null, 2));
   // logo / tray / installer icons come from src/assets/Water Timer Notification Icon.png
-  await makeIcons();
+  if (!only) await makeIcons();
 }
 
 async function main() {
-  if (process.argv[2] === '--worker') return generateAvatar(avatars.find((a) => a.id === process.argv[3]));
-  const want = process.argv.slice(2), list = want.length ? avatars.filter((a) => want.includes(a.id)) : avatars;
+  const seqArg = process.argv.find((a) => a.startsWith('--seq='));
+  const only = seqArg ? seqArg.slice(6).split(',').filter(Boolean) : null;
+  if (process.argv[2] === '--worker') return generateAvatar(avatars.find((a) => a.id === process.argv[3]), only);
+  const want = process.argv.slice(2).filter((a) => !a.startsWith('--')), list = want.length ? avatars.filter((a) => want.includes(a.id)) : avatars;
   if (!list.length) throw new Error(`no such avatar: ${want.join(', ')}`);
   await Promise.all(list.map((av) => new Promise((res, rej) => {
-    fork(__filename, ['--worker', av.id]).on('exit', (code) => (code ? rej(new Error(`${av.id} failed`)) : res()));
+    fork(__filename, ['--worker', av.id, ...(seqArg ? [seqArg] : [])]).on('exit', (code) => (code ? rej(new Error(`${av.id} failed`)) : res()));
   })));
-  await writeShared();
+  await writeShared(only);
   console.log('done ->', OUTS.join(', '));
 }
 main().catch((e) => { console.error(e); process.exit(1); });

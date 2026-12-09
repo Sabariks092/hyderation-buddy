@@ -1,4 +1,5 @@
-// Plays the reminder animation: walk in N steps -> stop -> turn -> wave + bubble -> idle -> walk away.
+// Plays the reminder animation: walk in N steps -> stop -> turn -> greet + bubble -> idle -> walk away.
+// Water reminders greet with a wave; break reminders with a big stretch, then a relaxed idle.
 (() => {
   const canvas = document.getElementById('stage');
   const ctx = canvas.getContext('2d');
@@ -16,16 +17,25 @@
   addEventListener('resize', resize);
   resize();
 
-  async function loadSheets(avatar) {
-    if (sheetCache.has(avatar)) return sheetCache.get(avatar);
+  // what each kind of reminder plays between walking in and walking off
+  const KINDS = {
+    water: { greet: 'wave', rest: 'idle', bubbleAt: 8 },
+    brk: { greet: 'stretch', rest: 'breakIdle', bubbleAt: 22 },
+  };
+  const WALK = ['walkLeft', 'stopLeftA', 'stopLeftB', 'turnFront', 'turnRight', 'startRight', 'walkRight'];
+  async function loadSheets(avatar, k) {
+    const key = `${avatar}|${k.greet}`;
+    if (sheetCache.has(key)) return sheetCache.get(key);
     const out = {};
-    await Promise.all(Object.entries(manifest.sequences).map(async ([name, sq]) => {
+    await Promise.all([...WALK, k.greet, k.rest].map(async (name) => {
+      const sq = manifest.sequences[name];
       // unpacked once into a decoded sprite sheet (see ../sprites.js)
       out[name] = await window.loadSpriteSheet(`${BASE}${avatar}/${sq.file}`, sq.frames, manifest);
+      window.hydra.alive();
     }));
     for (const old of sheetCache.values()) Object.values(old).forEach((b) => b.close && b.close());
-    sheetCache.clear(); // keep memory low: only one avatar cached
-    sheetCache.set(avatar, out);
+    sheetCache.clear(); // keep memory low: only one set cached
+    sheetCache.set(key, out);
     return out;
   }
 
@@ -50,7 +60,7 @@
   }
 
   // ---------------------------------------------------------------- player
-  let job = null, sheets = null, phase = null, seqName = null, frame = 0, played = 0;
+  let job = null, kind = KINDS.water, sheets = null, phase = null, seqName = null, frame = 0, played = 0;
   let baseX = 0, hipX = 0, lastT = 0, acc = 0, raf = 0, dismissTimer = 0, leaving = false;
 
   function setSeq(name) {
@@ -75,7 +85,7 @@
       // after an even number of steps the left foot leads, after odd the right foot leads
       phase = 'stop';
       setSeq(job.steps % 2 === 0 ? 'stopLeftA' : 'stopLeftB');
-    } else if (phase === 'wave' && frame === 8) {
+    } else if (phase === 'wave' && frame === kind.bubbleAt) {
       showBubble();
     } else if (phase === 'walkOut') {
       const left = hipX - manifest.anchorX * job.scale;
@@ -84,8 +94,8 @@
   }
   function onSeqEnd() {
     if (phase === 'stop') { phase = 'turn'; setSeq('turnFront'); }
-    else if (phase === 'turn') { phase = 'wave'; setSeq('wave'); if (job.sound) bloop(); }
-    else if (phase === 'wave') { phase = 'idle'; setSeq('idle'); armDismiss(); }
+    else if (phase === 'turn') { phase = 'wave'; setSeq(kind.greet); if (job.sound) bloop(); }
+    else if (phase === 'wave') { phase = 'idle'; setSeq(kind.rest); armDismiss(); }
     else if (phase === 'turnAway') { phase = 'start'; setSeq('startRight'); }
     else if (phase === 'start') { phase = 'walkOut'; setSeq('walkRight'); }
     hipX = baseX + seq().x[frame] * job.scale;
@@ -151,7 +161,7 @@
     if (leaving || !job) return;
     leaving = true;
     clearTimeout(dismissTimer);
-    leaveTimer = setTimeout(() => { hideBubble(); phase = 'turnAway'; setSeq('turnRight'); }, action === 'drank' ? 1100 : 0);
+    leaveTimer = setTimeout(() => { hideBubble(); phase = 'turnAway'; setSeq('turnRight'); }, action === 'drank' || action === 'took' ? 1100 : 0);
   }
   window.hydra.onLeave(leave);
   function finish() {
@@ -167,10 +177,12 @@
     clearTimeout(leaveTimer);
     bubbleOpen = false; hovering = false;
     leaving = false;
+    kind = j.kind === 'break' ? KINDS.brk : KINDS.water;
+    window.hydra.alive();
     try {
       if (!manifest) manifest = await (await fetch(BASE + 'manifest.json')).json();
       resize();
-      sheets = await loadSheets(j.avatar);
+      sheets = await loadSheets(j.avatar, kind);
     } catch (err) {
       // never open the message without the avatar: give up on this reminder instead
       console.error('could not load the avatar', err);
@@ -187,4 +199,6 @@
     lastT = performance.now(); acc = 0;
     raf = requestAnimationFrame(loop);
   });
+  // tell the app this window is alive while the avatar is on its way (see overlay:alive in main.js)
+  setInterval(() => { if (job && !bubbleOpen && !leaving) window.hydra.alive(); }, 2000);
 })();

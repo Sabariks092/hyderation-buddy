@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sipsitter – a friendly reminder to drink water</title>
-<meta name="description" content="Laddoo, a friendly little assistant, walks onto your screen and reminds you to drink water. Free for Windows 10 and 11.">
+<meta name="description" content="Laddoo, a friendly little assistant, walks onto your screen to remind you to drink water and take breaks. Free for Windows 10 and 11.">
 <link rel="icon" href="src/assets/generated/icon.png">
 <!-- Styles are prebuilt from site/input.css with `npm run site:css` (no runtime CDN). -->
 <link rel="stylesheet" href="site/site.css">
@@ -20,12 +20,13 @@
     </a>
     <nav class="ml-auto hidden items-center gap-6 text-sm font-bold text-muted md:flex">
       <a href="#features" class="hover:text-accent">Features</a>
+      <a href="#breaks" class="hover:text-accent">Breaks</a>
       <a href="#screenshots" class="hover:text-accent">Screenshots</a>
       <a href="#laddoo" class="hover:text-accent">Meet Laddoo</a>
       <a href="#install" class="hover:text-accent">Install</a>
       <a href="#build" class="hover:text-accent">Build</a>
     </nav>
-    <a href="https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.3.1/Hydration-Buddy-Setup-1.3.1.exe"
+    <a href="https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.4.0/Sipsitter-Setup-1.4.0.exe"
        class="ml-auto rounded-xl bg-gradient-to-b from-accent2 to-accent px-4 py-2 text-sm font-extrabold text-white shadow-btn transition active:translate-y-0.5 active:shadow-none md:ml-0">
       Download
     </a>
@@ -38,19 +39,20 @@
 <section class="relative overflow-hidden bg-gradient-to-b from-[#e3f3ff] via-[#f0f9ff] to-sky">
   <div class="mx-auto max-w-6xl px-5 pb-6 pt-16 text-center sm:pt-20">
     <div class="mb-5 flex flex-wrap justify-center gap-2 text-xs font-extrabold">
-      <span class="rounded-full border border-line bg-white px-3 py-1 text-accent">v1.3.1</span>
+      <span class="rounded-full border border-line bg-white px-3 py-1 text-accent">v1.4.0</span>
+      <span class="rounded-full border border-[#c6ebd5] bg-[#e3f6ea] px-3 py-1 text-[#1f7a53]">New: break reminders</span>
       <span class="rounded-full border border-line bg-white px-3 py-1 text-muted">Windows 10 | 11</span>
       <span class="rounded-full border border-line bg-white px-3 py-1 text-muted">Electron 33</span>
       <span class="rounded-full border border-line bg-white px-3 py-1 text-muted">MIT License</span>
     </div>
     <h1 class="mx-auto max-w-3xl font-display text-4xl font-semibold leading-tight sm:text-6xl">
-      A friendly reminder to <span class="text-accent">drink water</span> 💧
+      A friendly reminder to <span class="text-accent">drink water</span> 💧 <span class="block text-3xl text-[#1f9a64] sm:text-4xl">and take a break 🧘</span>
     </h1>
     <p class="mx-auto mt-5 max-w-2xl text-lg text-muted sm:text-xl">
-      Laddoo, your little sipsitter, walks onto your screen and reminds you to drink water.
+      Laddoo, your little sipsitter, walks onto your screen to remind you to drink water, and to stand up and stretch on the schedule you choose.
     </p>
     <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-      <a href="https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.3.1/Hydration-Buddy-Setup-1.3.1.exe"
+      <a href="https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.4.0/Sipsitter-Setup-1.4.0.exe"
          class="inline-flex items-center gap-3 rounded-2xl bg-gradient-to-b from-accent2 to-accent px-8 py-4 text-lg font-extrabold text-white shadow-btn transition hover:brightness-105 active:translate-y-1 active:shadow-none">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
         Download for Windows
@@ -85,7 +87,7 @@
       </p>
     </div>
     <div class="flex justify-center rounded-3xl border border-line bg-gradient-to-br from-[#e3f3ff] to-white p-8 shadow-card">
-      <img src="docs/reminder.png" alt="A reminder bubble saying hello and asking you to drink water" class="w-full max-w-[400px]">
+      <img src="docs/reminder.png" alt="A water reminder card from Laddoo with I drank it and Snooze buttons" class="w-full max-w-[400px]">
     </div>
   </div>
 </section>
@@ -95,13 +97,18 @@
   <div class="mx-auto max-w-6xl px-5 py-16">
     <div class="text-center">
       <p class="text-sm font-extrabold uppercase tracking-widest text-accent">Features</p>
-      <h2 class="mt-2 font-display text-3xl font-semibold sm:text-4xl">Everything you need to stay hydrated</h2>
+      <h2 class="mt-2 font-display text-3xl font-semibold sm:text-4xl">Everything you need to stay hydrated and rested</h2>
     </div>
     <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       <article class="rounded-2xl border border-line bg-sky p-6 transition hover:-translate-y-1 hover:shadow-card">
         <div class="text-3xl">🚶‍♀️</div>
-        <h3 class="mt-3 font-display text-xl font-semibold">Walking avatars</h3>
-        <p class="mt-1.5 text-muted">Five hand-drawn characters with smooth walk, turn, wave and idle animations.</p>
+        <h3 class="mt-3 font-display text-xl font-semibold">Meet Laddoo</h3>
+        <p class="mt-1.5 text-muted">Your hand-drawn assistant in five looks, with smooth walk, wave and stretch animations.</p>
+      </article>
+      <article class="rounded-2xl border border-[#c6ebd5] bg-[#effaf4] p-6 transition hover:-translate-y-1 hover:shadow-card">
+        <div class="text-3xl">🧘</div>
+        <h3 class="mt-3 font-display text-xl font-semibold">Break reminders <span class="ml-1 rounded-full bg-[#27a56e] px-2 py-0.5 align-middle text-xs font-extrabold text-white">NEW</span></h3>
+        <p class="mt-1.5 text-muted">Laddoo stretches with you. Set breaks like alarms (once, every day or on chosen days) or every few minutes.</p>
       </article>
       <article class="rounded-2xl border border-line bg-sky p-6 transition hover:-translate-y-1 hover:shadow-card">
         <div class="text-3xl">📊</div>
@@ -147,13 +154,36 @@
   </div>
 </section>
 
+<!-- break reminders -->
+<section id="breaks" class="scroll-mt-20 bg-gradient-to-b from-[#effaf4] to-sky">
+  <div class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-2">
+    <div>
+      <p class="text-sm font-extrabold uppercase tracking-widest text-[#1f9a64]">New in 1.4</p>
+      <h2 class="mt-2 font-display text-3xl font-semibold sm:text-4xl">Break reminders, set like alarms</h2>
+      <p class="mt-4 text-lg leading-relaxed text-muted">
+        Sitting too long? Laddoo walks in, does a big stretch with you and reminds you to step away from the screen.
+        Tap <b class="text-ink">I took a break</b> and she keeps count for the day.
+      </p>
+      <ul class="mt-6 space-y-3">
+        <li class="flex gap-3"><span class="text-2xl">⏰</span><span><b>At a set time</b>: once, every day, Mon–Fri, or the days you pick. Perfect for lunch or an evening walk.</span></li>
+        <li class="flex gap-3"><span class="text-2xl">🔁</span><span><b>Every few minutes</b>: every 20, 45 or 60 minutes (or any interval) between the hours you work.</span></li>
+        <li class="flex gap-3"><span class="text-2xl">⚡</span><span><b>One-click presets</b>: hourly break, stretch every 45 min, 20-20-20 eye break, lunch, evening walk.</span></li>
+        <li class="flex gap-3"><span class="text-2xl">💬</span><span><b>Your own words</b>: give each break a name and its own message, or let Laddoo pick a friendly one.</span></li>
+      </ul>
+    </div>
+    <div class="flex justify-center rounded-3xl border border-[#c6ebd5] bg-gradient-to-br from-[#e3f6ea] to-white p-8 shadow-card">
+      <img src="docs/break-reminder.png" alt="A green break reminder card from Laddoo saying it is break time, with I took a break and Snooze buttons" class="w-full max-w-[400px]">
+    </div>
+  </div>
+</section>
+
 <!-- screenshots -->
 <section id="screenshots" class="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
   <div class="text-center">
     <p class="text-sm font-extrabold uppercase tracking-widest text-accent">Screenshots</p>
     <h2 class="mt-2 font-display text-3xl font-semibold sm:text-4xl">See it in action</h2>
   </div>
-  <div class="mt-10 grid gap-8 lg:grid-cols-2">
+  <div class="mt-10 grid gap-8 lg:grid-cols-3">
     <figure>
       <div class="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
         <div class="flex items-center gap-1.5 border-b border-line bg-sky px-4 py-2.5">
@@ -168,9 +198,18 @@
         <div class="flex items-center gap-1.5 border-b border-line bg-sky px-4 py-2.5">
           <i class="h-2.5 w-2.5 rounded-full bg-[#ff9fb0]"></i><i class="h-2.5 w-2.5 rounded-full bg-[#ffd27f]"></i><i class="h-2.5 w-2.5 rounded-full bg-[#8fdcae]"></i>
         </div>
-        <img src="docs/avatars.png" alt="Avatar picker showing Lavender, Mint, Pearl, Ruby and Scarlet" class="w-full">
+        <img src="docs/avatars.png" alt="Choosing Laddoo's look: Lavender, Mint, Pearl, Ruby and Scarlet" class="w-full">
       </div>
-      <figcaption class="mt-3 text-center font-bold">Choose who visits you</figcaption>
+      <figcaption class="mt-3 text-center font-bold">Choose Laddoo's look</figcaption>
+    </figure>
+    <figure>
+      <div class="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+        <div class="flex items-center gap-1.5 border-b border-line bg-sky px-4 py-2.5">
+          <i class="h-2.5 w-2.5 rounded-full bg-[#ff9fb0]"></i><i class="h-2.5 w-2.5 rounded-full bg-[#ffd27f]"></i><i class="h-2.5 w-2.5 rounded-full bg-[#8fdcae]"></i>
+        </div>
+        <img src="docs/breaks.png" alt="Break reminder settings: quick-add presets and a list of breaks such as an hourly break, lunch at 1 PM and an evening walk on weekdays" class="w-full">
+      </div>
+      <figcaption class="mt-3 text-center font-bold">Breaks your way</figcaption>
     </figure>
   </div>
 </section>
@@ -233,10 +272,10 @@
           <p class="pt-1">Laddoo greets you a few seconds after the first launch. After that, look for the Sipsitter icon in the system tray.</p>
         </li>
       </ol>
-      <a href="https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.3.1/Hydration-Buddy-Setup-1.3.1.exe"
+      <a href="https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.4.0/Sipsitter-Setup-1.4.0.exe"
          class="mt-7 inline-flex items-center gap-3 rounded-2xl bg-gradient-to-b from-accent2 to-accent px-7 py-3.5 font-extrabold text-white shadow-btn transition hover:brightness-105 active:translate-y-1 active:shadow-none">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
-        Download v1.3.1
+        Download v1.4.0
       </a>
       <div class="mt-6 rounded-xl border border-[#f6e1b5] bg-[#fdf6e6] p-4 text-sm text-[#6b4a12]">
         <b>Windows SmartScreen:</b> the installer is not code-signed, so Windows may show a “Windows protected your PC”
@@ -254,11 +293,11 @@
         </div>
         <div>
           <dt class="font-extrabold">Tray icon, right click</dt>
-          <dd class="text-muted">Remind me now, log a glass, pause for an hour, turn reminders on or off, quit.</dd>
+          <dd class="text-muted">Remind me now, take a break now, log a glass, pause for an hour, turn reminders on or off, quit.</dd>
         </div>
         <div>
           <dt class="font-extrabold">Reminder bubble</dt>
-          <dd class="text-muted"><i>I drank it</i> adds a glass to today's count, <i>Snooze</i> brings Laddoo back later, <i>✕</i> dismisses.</dd>
+          <dd class="text-muted"><i>I drank it</i> adds a glass to today's count, <i>Snooze</i> brings Laddoo back later, <i>✕</i> dismisses. On a break card, <i>I took a break</i> adds to today's breaks.</dd>
         </div>
         <div>
           <dt class="font-extrabold">Dashboard</dt>
@@ -336,9 +375,9 @@ scripts/
 <section class="bg-gradient-to-b from-accent2 to-accent text-white">
   <div class="mx-auto max-w-3xl px-5 py-16 text-center">
     <img src="src/assets/generated/icon.png" alt="" class="bob mx-auto h-20 w-20">
-    <h2 class="mt-4 font-display text-3xl font-semibold sm:text-4xl">Stay hydrated. 💙</h2>
+    <h2 class="mt-4 font-display text-3xl font-semibold sm:text-4xl">Stay hydrated. Take breaks. 💙</h2>
     <p class="mt-3 text-lg text-white/90">Let Laddoo remind you. Free for Windows 10 and 11.</p>
-    <a href="https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.3.1/Hydration-Buddy-Setup-1.3.1.exe"
+    <a href="https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.4.0/Sipsitter-Setup-1.4.0.exe"
        class="mt-7 inline-flex items-center gap-3 rounded-2xl bg-white px-8 py-4 text-lg font-extrabold text-accent shadow-[0_4px_0_#156ab0] transition hover:bg-sky active:translate-y-1 active:shadow-none">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
       Download Sipsitter

@@ -1,7 +1,7 @@
 {
   "name": "sipsitter",
   "productName": "Sipsitter",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "A friendly hydration reminder with walking avatars",
   "main": "src/main.js",
   "author": "Sipsitter",
@@ -37,7 +37,7 @@
       "src/**/*",
       "!src/assets/Water Timer Notification Icon.png",
       "!src/assets/main-reference{,/**}",
-      "!src/assets/generated/*/{walkLeft,walkRight,stopLeftA,stopLeftB,turnFront,turnRight,startRight,wave,idle}.png",
+      "!src/assets/generated/*/{walkLeft,walkRight,stopLeftA,stopLeftB,turnFront,turnRight,startRight,wave,idle,stretch,breakIdle}.png",
       "package.json"
     ],
     "win": {

@@ -4,6 +4,8 @@ const path = require('path');
 const fs = require('fs');
 const { Store, DEFAULTS } = require('./store');
 const DEFAULT_MESSAGES = require('./messages');
+const BREAK_MESSAGES = require('./break-messages');
+const { nextFire, describe } = require('./break-schedule');
 const manifest = require('./assets/generated/manifest.json');
 
 // The app ID is kept from when the app was called Hydration Buddy, so the installer upgrades
@@ -23,6 +25,11 @@ let bubbleWin = null, bubbleSize = null, bubbleAnchor = null, bubbleAnswered = f
 let reminderStartedAt = 0, reminderJob = null, watchdog = null, bubbleHovering = false, closeTimer = null;
 const INTRO_MS = 20000;   // load + walk in + turn + wave, with plenty of margin
 const OUTRO_MS = 9000;    // turn away + walk off screen, with margin
+const INTRO_MAX_MS = 90000; // a slow but alive avatar (busy PC) may take longer, never more than this
+// Break reminders run on their own schedule next to the water reminders.
+let breakTimer = null, breakCursor = Date.now(), nextBreak = null, pendingBreak = null, breakSnoozeTimer = null;
+const BREAK_GRACE_MS = 10 * 60 * 1000; // a break missed while the PC slept is still shown if this recent
+let keepTopTimer = null;
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.on('second-instance', () => openSettings());
@@ -105,6 +112,12 @@ function chooseAvatar() {
   st.lastAvatar = id;
   return id;
 }
+function chooseBreakMessage() {
+  const st = store.state;
+  const msg = pickNoRepeat(BREAK_MESSAGES, st.lastBreakMessage);
+  st.lastBreakMessage = msg;
+  return msg;
+}
 function chooseMessage() {
   const s = store.get(), st = store.state;
   const pool = messagePool();
@@ -154,27 +167,34 @@ function armWatchdog(ms) {
   clearTimeout(watchdog);
   watchdog = ms > 0 ? setTimeout(endReminder, ms) : null;
 }
-function showReminder(isPreview) {
+// kind: 'water' (default) or 'break'; item: the break schedule that fired (null for a preview)
+function showReminder(isPreview, { kind = 'water', item = null } = {}) {
   if (activeReminder) {
-    // a preview while one is on screen is ignored; otherwise a reminder that has been up for a
-    // while is replaced, so a stuck one can never block the next
-    if (isPreview || Date.now() - reminderStartedAt < 60 * 1000) return;
+    // A preview while one is on screen is ignored, and a break waits for the current reminder to
+    // finish. A reminder that has been up for a while is replaced, so a stuck one never blocks the next.
+    if (isPreview) return;
+    if (Date.now() - reminderStartedAt < 60 * 1000) { if (kind === 'break') pendingBreak = item || {}; return; }
     endReminder();
   }
+  if (kind === 'break') pendingBreak = null;
   activeReminder = true;
   reminderStartedAt = Date.now();
   const s = store.get();
   const scale = SIZE_SCALE[s.size] || 0.8;
+  const isBreak = kind === 'break';
   const job = {
+    kind,
+    breakId: isBreak && item ? item.id || null : null,
+    title: isBreak ? String((item && item.label) || 'Break time').slice(0, 40) : 'Hydration time',
     avatar: chooseAvatar(),
-    message: chooseMessage(),
+    message: isBreak ? (item && String(item.message || '').trim()) || chooseBreakMessage() : chooseMessage(),
     steps: Math.max(1, Math.min(12, s.steps | 0 || 5)),
     scale,
     autoDismissSeconds: Math.max(0, Number(s.autoDismissSeconds) || 0),
     snoozeMinutes: s.snoozeMinutes,
     sound: !!s.sound,
     preview: !!isPreview,
-    today: store.todayCount(),
+    today: isBreak ? store.breaksToday() : store.todayCount(),
     name: String(s.userName || '').trim().slice(0, 40),
   };
   job.message = personalize(job.message, job.name);
@@ -188,17 +208,38 @@ function showReminder(isPreview) {
     win.showInactive();
     win.webContents.send('overlay:play', job);
   });
-  armWatchdog(INTRO_MS); // the avatar must reach the wave (and open the bubble) by then
+  armWatchdog(INTRO_MS); // the avatar must reach the wave (and open the bubble) by then, or report it is alive
+  startKeepOnTop();
+  updateTray();
+}
+// Keep the avatar and the bubble above every other window (the active app, browsers with many
+// tabs, other always-on-top windows) for as long as the reminder is on screen.
+function startKeepOnTop() {
+  clearInterval(keepTopTimer);
+  keepTopTimer = setInterval(() => {
+    for (const [w, level] of [[overlayWin, 0], [bubbleWin, 1]]) { // bubble last, so it ends up on top
+      if (!w || w.isDestroyed() || !w.isVisible()) continue;
+      w.setAlwaysOnTop(true, 'screen-saver', level);
+      w.moveTop();
+    }
+  }, 1000);
 }
 function personalize(msg, name) {
   return String(msg).replace(/{name}/gi, name || 'friend');
 }
 function endReminder() {
   clearTimeout(watchdog); watchdog = null;
+  clearInterval(keepTopTimer); keepTopTimer = null;
   activeReminder = false; reminderJob = null; bubbleHovering = false;
   destroyBubble();
   destroyOverlay();
   updateTray();
+  // a break that came due while this reminder was on screen comes next
+  if (pendingBreak) {
+    const item = pendingBreak;
+    pendingBreak = null;
+    setTimeout(() => showReminder(false, { kind: 'break', item: item.id ? item : null }), 1500);
+  }
 }
 // while the message is open: end after the auto-dismiss time plus the walk off, never while hovered
 function armDismissBackstop() {
@@ -281,17 +322,71 @@ ipcMain.on('overlay:respond', (e, action) => {
   if (!fromBubble(e) || bubbleAnswered) return;
   bubbleAnswered = true;
   if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:leave', action);
-  // Close the bubble from here (after the "Yay" for a drink) instead of waiting for the avatar,
-  // and end the whole reminder even if the avatar never reports that it walked off.
-  const linger = action === 'drank' ? 1100 : 0;
+  // Close the bubble from here (after the "Yay" for a drink or a break) instead of waiting for the
+  // avatar, and end the whole reminder even if the avatar never reports that it walked off.
+  const linger = action === 'drank' || action === 'took' ? 1100 : 0;
   clearTimeout(closeTimer);
   closeTimer = setTimeout(closeBubble, linger + 150);
   armWatchdog(linger + OUTRO_MS);
-  if (action === 'drank') { store.addDrink(); schedule(); }
-  else if (action === 'snooze') schedule(Math.max(1, Number(store.get().snoozeMinutes) || 10) * 60 * 1000);
+  const job = reminderJob || {};
+  const snoozeMs = Math.max(1, Number(store.get().snoozeMinutes) || 10) * 60 * 1000;
+  if (job.kind === 'break') {
+    if (action === 'took') store.addBreak();
+    else if (action === 'snooze') {
+      const item = (breakItems().find((it) => it.id === job.breakId)) || null;
+      clearTimeout(breakSnoozeTimer);
+      breakSnoozeTimer = setTimeout(() => showReminder(false, { kind: 'break', item }), snoozeMs);
+    }
+  } else if (action === 'drank') { store.addDrink(); schedule(); }
+  else if (action === 'snooze') schedule(snoozeMs);
   sendStatus();
 });
 ipcMain.on('overlay:finished', (e) => { if (fromOverlay(e)) endReminder(); });
+// the avatar is still loading or walking in: a busy PC can make that slow, so keep waiting while it
+// reports in, up to INTRO_MAX_MS
+ipcMain.on('overlay:alive', (e) => {
+  if (!fromOverlay(e) || bubbleAnchor || bubbleAnswered) return;
+  if (Date.now() - reminderStartedAt < INTRO_MAX_MS) armWatchdog(INTRO_MS);
+});
+
+// ------------------------------------------------------------------ break reminders
+function breakItems() {
+  const b = store.get().breaks || {};
+  return b.enabled === false ? [] : (Array.isArray(b.items) ? b.items : []);
+}
+function scheduleBreaks() {
+  clearTimeout(breakTimer);
+  const now = Date.now();
+  let soonest = null;
+  for (const it of breakItems()) {
+    const t = nextFire(it, now);
+    if (t && (!soonest || t < soonest.t)) soonest = { t, it };
+  }
+  nextBreak = soonest;
+  // wake for the next break, and at least once a minute so sleep, clock changes and edits are noticed
+  breakTimer = setTimeout(checkBreaks, soonest ? Math.max(200, Math.min(soonest.t - now + 50, 60 * 1000)) : 60 * 1000);
+}
+function checkBreaks() {
+  const now = Date.now();
+  const due = [];
+  for (const it of breakItems()) {
+    const t = nextFire(it, breakCursor);
+    if (t && t <= now) due.push({ t, it });
+  }
+  breakCursor = now;
+  // a one-time alarm switches itself off once its time has come
+  const done = due.filter((d) => d.it.mode !== 'interval' && d.it.repeat === 'once').map((d) => d.it.id);
+  if (done.length) {
+    const b = store.get().breaks;
+    store.set({ breaks: { ...b, items: b.items.map((it) => (done.includes(it.id) ? { ...it, enabled: false } : it)) } });
+  }
+  // show the most recent one; breaks missed long ago (PC asleep) are skipped
+  const fresh = due.filter((d) => now - d.t <= BREAK_GRACE_MS).sort((a, b) => b.t - a.t)[0];
+  const paused = pausedUntil && now < pausedUntil;
+  if (fresh && !paused && !locked) showReminder(false, { kind: 'break', item: fresh.it });
+  scheduleBreaks();
+  if (due.length) sendStatus();
+}
 
 // ------------------------------------------------------------------ settings window
 function openSettings() {
@@ -306,7 +401,15 @@ function openSettings() {
   settingsWin.on('closed', () => { settingsWin = null; });
 }
 function status() {
-  return { nextAt, pausedUntil, today: store.todayCount(), history: store.history(7), enabled: store.get().enabled, isPackaged: app.isPackaged };
+  const now = Date.now(), b = store.get().breaks || {};
+  return {
+    nextAt, pausedUntil, today: store.todayCount(), history: store.history(7), enabled: store.get().enabled, isPackaged: app.isPackaged,
+    breaksToday: store.breaksToday(),
+    breaksEnabled: b.enabled !== false,
+    nextBreakAt: nextBreak ? nextBreak.t : null,
+    nextBreakLabel: nextBreak ? nextBreak.it.label || 'Break' : null,
+    breakInfo: Object.fromEntries((b.items || []).map((it) => [it.id, { summary: describe(it), next: nextFire(it, now) }])),
+  };
 }
 ipcMain.handle('status:get', () => status());
 ipcMain.handle('stats:resetToday', () => { store.resetToday(); sendStatus(); return status(); });
@@ -321,10 +424,12 @@ ipcMain.handle('settings:save', (_e, patch) => {
   const after = store.set(patch || {});
   if (before.autoStart !== after.autoStart || before.autoLaunch !== after.autoLaunch) applyAutoStart();
   if (before.intervalMinutes !== after.intervalMinutes || before.enabled !== after.enabled) schedule();
+  if (JSON.stringify(before.breaks) !== JSON.stringify(after.breaks)) scheduleBreaks();
   sendStatus();
   return after;
 });
 ipcMain.handle('reminder:preview', () => { showReminder(true); return true; });
+ipcMain.handle('reminder:previewBreak', () => { showReminder(true, { kind: 'break' }); return true; });
 
 // ------------------------------------------------------------------ tray
 function fmtTime(t) { return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
@@ -335,12 +440,15 @@ function updateTray() {
   const tip = !s.enabled ? 'Sipsitter – reminders off'
     : paused ? `Sipsitter – paused until ${fmtTime(pausedUntil)}`
       : nextAt ? `Sipsitter – next reminder at ${fmtTime(nextAt)}` : 'Sipsitter';
-  tray.setToolTip(`${tip}\nGlasses today: ${store.todayCount()}`);
+  const breakLine = nextBreak ? `Next break: ${fmtTime(nextBreak.t)}${nextBreak.it.label ? ` (${nextBreak.it.label})` : ''}` : 'No breaks scheduled';
+  tray.setToolTip(`${tip}\nGlasses today: ${store.todayCount()} · breaks: ${store.breaksToday()}${nextBreak ? `\n${breakLine}` : ''}`);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: nextAt && s.enabled ? `Next reminder: ${fmtTime(paused ? pausedUntil : nextAt)}` : 'Reminders are off', enabled: false },
-    { label: `Glasses today: ${store.todayCount()}`, enabled: false },
+    { label: breakLine, enabled: false },
+    { label: `Glasses today: ${store.todayCount()} · breaks: ${store.breaksToday()}`, enabled: false },
     { type: 'separator' },
     { label: 'Remind me now', click: () => showReminder(true) },
+    { label: 'Take a break now', click: () => showReminder(true, { kind: 'break' }) },
     { label: 'Hide the reminder', visible: activeReminder, click: endReminder },
     { label: 'I just drank water 💧', click: () => { store.addDrink(); schedule(); sendStatus(); } },
     paused
@@ -370,9 +478,10 @@ app.whenReady().then(() => {
   applyAutoStart();
   createTray();
   schedule();
+  scheduleBreaks();
   powerMonitor.on('lock-screen', () => { locked = true; });
   powerMonitor.on('unlock-screen', () => { locked = false; refreshReminderWindows(); });
-  powerMonitor.on('resume', () => { refreshReminderWindows(); schedule(); });
+  powerMonitor.on('resume', () => { refreshReminderWindows(); schedule(); checkBreaks(); });
   screen.on('display-metrics-changed', refreshReminderWindows);
   // Auto launch: start silently in the tray and begin reminding. The first launch after
   // installing greets the user once so they can see it is running.

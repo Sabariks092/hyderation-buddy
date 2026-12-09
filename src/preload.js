@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('hydra', {
   saveSettings: (patch) => ipcRenderer.invoke('settings:save', patch),
   getDefaults: () => ipcRenderer.invoke('settings:defaults'),
   previewNow: () => ipcRenderer.invoke('reminder:preview'),
+  previewBreak: () => ipcRenderer.invoke('reminder:previewBreak'),
   getStatus: () => ipcRenderer.invoke('status:get'),
   resetToday: () => ipcRenderer.invoke('stats:resetToday'),
   onStatus: (cb) => ipcRenderer.on('status', (_e, s) => cb(s)),
@@ -22,4 +23,5 @@ contextBridge.exposeInMainWorld('hydra', {
   bubbleHover: (on) => ipcRenderer.send('bubble:hover', on),
   respond: (action) => ipcRenderer.send('overlay:respond', action),
   finished: () => ipcRenderer.send('overlay:finished'),
+  alive: () => ipcRenderer.send('overlay:alive'),
 });

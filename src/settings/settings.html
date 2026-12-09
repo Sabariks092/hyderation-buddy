@@ -69,6 +69,50 @@
     </div>
   </section>
 
+  <section class="card" id="breaksCard">
+    <div class="card-head">
+      <h2>Break reminders</h2>
+      <span class="pill" id="breaksToday">0 breaks today</span>
+      <button id="previewBreak" class="ghost">▶ Preview break</button>
+    </div>
+    <p class="hint">Laddoo also reminds you to step away from the screen and stretch. Set breaks like alarms (once, every day or on chosen days) or every few minutes.</p>
+    <label class="row switch"><span>Enable break reminders<br><small class="hint" id="breakStatus"></small></span><input type="checkbox" id="breaksEnabled"><i></i></label>
+    <div class="presets">
+      <span class="hint">Quick add:</span>
+      <div class="chips" id="breakPresets"></div>
+    </div>
+    <ul class="breaklist" id="breakList"></ul>
+    <button id="addBreak" class="primary small">＋ New break reminder</button>
+
+    <div class="breakform" id="breakForm" hidden>
+      <h3 id="bfTitle">New break reminder</h3>
+      <div class="row"><span>Name</span><input type="text" id="bfLabel" maxlength="40" placeholder="e.g. Stretch break"></div>
+      <div class="row"><span>How it repeats</span>
+        <div class="seg" id="bfMode"><button data-v="alarm">⏰ At a set time</button><button data-v="interval">🔁 Every few minutes</button></div>
+      </div>
+      <div id="bfAlarm">
+        <div class="row"><span>Time</span><input type="time" id="bfTime"></div>
+        <div class="row"><span>Repeat</span>
+          <div class="seg" id="bfRepeat"><button data-v="once">Once</button><button data-v="daily">Every day</button><button data-v="weekdays">Mon–Fri</button><button data-v="days">Choose days</button></div>
+        </div>
+        <div class="row sub" id="bfDateRow"><span>On</span><input type="date" id="bfDate"></div>
+      </div>
+      <div id="bfInterval">
+        <div class="row"><span>Every</span><div class="interval"><input type="number" id="bfEvery" min="5" max="480" step="5"><span>minutes</span></div></div>
+        <div class="chips" id="bfEveryChips">
+          <button data-v="20">20m</button><button data-v="30">30m</button><button data-v="45">45m</button><button data-v="60">1h</button><button data-v="90">1.5h</button><button data-v="120">2h</button>
+        </div>
+        <div class="row"><span>Between</span><div class="interval"><input type="time" id="bfFrom"><span>and</span><input type="time" id="bfTo"></div></div>
+      </div>
+      <div class="row" id="bfDaysRow"><span>Days</span>
+        <div class="days" id="bfDays"></div>
+      </div>
+      <div class="row"><span>Message <small class="hint">(optional)</small></span><input type="text" id="bfMessage" class="msgin" maxlength="160" placeholder="Leave empty for a friendly built-in message"></div>
+      <p class="hint" id="bfPreview"></p>
+      <div class="formbtns"><button id="bfCancel" class="ghost">Cancel</button><button id="bfSave" class="primary small">Save break</button></div>
+    </div>
+  </section>
+
   <section class="card">
     <h2>Laddoo</h2>
     <div class="row">
