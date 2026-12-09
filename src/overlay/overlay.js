@@ -116,7 +116,12 @@
     const fd = 1000 / manifest.fps;
     let n = 0;
     while (acc >= fd && n < 4) { acc -= fd; step(); n++; if (!job) return; }
-    draw();
+    try { draw(); } catch (err) {
+      // the avatar cannot be drawn: end the reminder rather than leave the message on its own
+      console.error('could not draw the avatar', err);
+      hideBubble();
+      finish();
+    }
   }
 
   // ---------------------------------------------------------------- bubble (separate window)
@@ -157,15 +162,23 @@
   }
 
   window.hydra.onPlay(async (j) => {
-    if (!manifest) manifest = await (await fetch(BASE + 'manifest.json')).json();
     cancelAnimationFrame(raf);
     clearTimeout(dismissTimer);
     clearTimeout(leaveTimer);
     bubbleOpen = false; hovering = false;
     leaving = false;
+    try {
+      if (!manifest) manifest = await (await fetch(BASE + 'manifest.json')).json();
+      resize();
+      sheets = await loadSheets(j.avatar);
+    } catch (err) {
+      // never open the message without the avatar: give up on this reminder instead
+      console.error('could not load the avatar', err);
+      job = null;
+      window.hydra.finished();
+      return;
+    }
     job = j;
-    resize();
-    sheets = await loadSheets(j.avatar);
     // start fully off-screen on the right edge
     hipX = innerWidth + manifest.anchorX * j.scale * 0.75;
     phase = 'walkIn';

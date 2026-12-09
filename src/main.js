@@ -13,6 +13,11 @@ const ASSETS = path.join(__dirname, 'assets', 'generated');
 let store, tray, settingsWin = null, overlayWin = null;
 let timer = null, nextAt = null, pausedUntil = null, activeReminder = false, locked = false;
 let bubbleWin = null, bubbleSize = null, bubbleAnchor = null, bubbleAnswered = false;
+// The main process owns each reminder's lifetime. Backstop timers end it even if a window stops
+// responding (after sleep, a locked screen or a GPU reset), so a reminder can never stay frozen.
+let reminderStartedAt = 0, reminderJob = null, watchdog = null, bubbleHovering = false, closeTimer = null;
+const INTRO_MS = 20000;   // load + walk in + turn + wave, with plenty of margin
+const OUTRO_MS = 9000;    // turn away + walk off screen, with margin
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.on('second-instance', () => openSettings());
@@ -99,24 +104,44 @@ function overlayBounds(scale) {
   const height = Math.min(wa.height, Math.round(manifest.frameH * scale + 190));
   return { x: wa.x + wa.width - width, y: wa.y + wa.height - height, width, height };
 }
-function ensureOverlay() {
-  if (overlayWin && !overlayWin.isDestroyed()) return overlayWin;
-  overlayWin = new BrowserWindow({
-    width: 900, height: 500, show: false, frame: false, transparent: true, resizable: false,
+// The avatar window is made fresh for every reminder and destroyed afterwards. A transparent
+// window that is hidden and shown again can come back blank on Windows while its animation keeps
+// running, which left the message bubble on screen with no avatar next to it.
+function createOverlay(bounds) {
+  destroyOverlay();
+  const win = new BrowserWindow({
+    ...bounds, show: false, frame: false, transparent: true, resizable: false,
     movable: false, minimizable: false, maximizable: false, skipTaskbar: true, focusable: false,
     alwaysOnTop: true, hasShadow: false, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
   });
-  overlayWin.setAlwaysOnTop(true, 'screen-saver');
-  overlayWin.setIgnoreMouseEvents(true); // the avatar never takes clicks; the bubble has its own window
-  overlayWin.loadFile(path.join(__dirname, 'overlay', 'overlay.html'));
-  overlayWin.on('closed', () => { overlayWin = null; activeReminder = false; destroyBubble(); });
-  overlayWin.webContents.on('render-process-gone', () => { if (overlayWin && !overlayWin.isDestroyed()) overlayWin.destroy(); });
-  return overlayWin;
+  overlayWin = win;
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setIgnoreMouseEvents(true); // the avatar never takes clicks; the bubble has its own window
+  win.on('closed', () => { if (overlayWin === win) { overlayWin = null; endReminder(); } });
+  win.webContents.on('render-process-gone', () => { if (overlayWin === win) endReminder(); });
+  win.on('unresponsive', () => { if (overlayWin === win) endReminder(); });
+  win.loadFile(path.join(__dirname, 'overlay', 'overlay.html'));
+  return win;
+}
+function destroyOverlay() {
+  const win = overlayWin;
+  overlayWin = null;
+  if (win && !win.isDestroyed()) win.destroy();
+}
+function armWatchdog(ms) {
+  clearTimeout(watchdog);
+  watchdog = ms > 0 ? setTimeout(endReminder, ms) : null;
 }
 function showReminder(isPreview) {
-  if (activeReminder) return;
+  if (activeReminder) {
+    // a preview while one is on screen is ignored; otherwise a reminder that has been up for a
+    // while is replaced, so a stuck one can never block the next
+    if (isPreview || Date.now() - reminderStartedAt < 60 * 1000) return;
+    endReminder();
+  }
   activeReminder = true;
+  reminderStartedAt = Date.now();
   const s = store.get();
   const scale = SIZE_SCALE[s.size] || 0.8;
   const job = {
@@ -133,19 +158,33 @@ function showReminder(isPreview) {
   };
   job.message = personalize(job.message, job.name);
   store.saveState();
-  const win = ensureOverlay();
-  win.setBounds(overlayBounds(scale));
+  reminderJob = job;
+  bubbleHovering = false;
+  const win = createOverlay(overlayBounds(scale));
   createBubble(job);
-  const send = () => { win.showInactive(); win.webContents.send('overlay:play', job); };
-  if (win.webContents.isLoading()) win.webContents.once('did-finish-load', send); else send();
+  win.webContents.once('did-finish-load', () => {
+    if (overlayWin !== win) return;
+    win.showInactive();
+    win.webContents.send('overlay:play', job);
+  });
+  armWatchdog(INTRO_MS); // the avatar must reach the wave (and open the bubble) by then
 }
 function personalize(msg, name) {
   return String(msg).replace(/{name}/gi, name || 'friend');
 }
-function hideOverlay() {
-  activeReminder = false;
+function endReminder() {
+  clearTimeout(watchdog); watchdog = null;
+  activeReminder = false; reminderJob = null; bubbleHovering = false;
   destroyBubble();
-  if (overlayWin && !overlayWin.isDestroyed()) overlayWin.hide();
+  destroyOverlay();
+  updateTray();
+}
+// while the message is open: end after the auto-dismiss time plus the walk off, never while hovered
+function armDismissBackstop() {
+  if (!activeReminder || bubbleAnswered || !reminderJob) return;
+  const secs = reminderJob.autoDismissSeconds;
+  if (bubbleHovering || !secs) return armWatchdog(0);
+  armWatchdog(secs * 1000 + OUTRO_MS + 4000);
 }
 
 // ------------------------------------------------------------------ speech bubble
@@ -164,10 +203,13 @@ function createBubble(job) {
   win.setAlwaysOnTop(true, 'screen-saver', 1);
   win.webContents.once('did-finish-load', () => { if (!win.isDestroyed()) win.webContents.send('bubble:job', job); });
   win.on('closed', () => { if (bubbleWin === win) bubbleWin = null; });
+  win.webContents.on('render-process-gone', () => { if (bubbleWin === win) endReminder(); });
+  win.on('unresponsive', () => { if (bubbleWin === win) endReminder(); });
   win.loadFile(path.join(__dirname, 'bubble', 'bubble.html'));
 }
 function destroyBubble() {
   const win = bubbleWin;
+  clearTimeout(closeTimer); closeTimer = null;
   bubbleWin = null; bubbleSize = null; bubbleAnchor = null; bubbleAnswered = false;
   if (win && !win.isDestroyed()) win.destroy();
 }
@@ -182,6 +224,7 @@ function tryShowBubble() {
   });
   bubbleWin.showInactive();
   bubbleWin.webContents.send('bubble:show');
+  armDismissBackstop();
 }
 // fade out, then remove the window so it cannot block anything
 function closeBubble() {
@@ -192,20 +235,42 @@ function closeBubble() {
   win.webContents.send('bubble:hide');
   setTimeout(() => { if (bubbleWin === win) destroyBubble(); }, 320);
 }
+// Windows can stop repainting or hit-testing transparent always-on-top windows after the screen
+// was locked or the PC slept; re-assert them so the reminder stays visible and clickable.
+function refreshReminderWindows() {
+  for (const [w, level] of [[overlayWin, 0], [bubbleWin, 1]]) {
+    if (!w || w.isDestroyed()) continue;
+    w.setAlwaysOnTop(true, 'screen-saver', level);
+    if (w === bubbleWin && !bubbleAnswered) w.setIgnoreMouseEvents(false);
+    w.webContents.invalidate();
+  }
+}
 const fromBubble = (e) => bubbleWin && !bubbleWin.isDestroyed() && e.sender === bubbleWin.webContents;
 ipcMain.on('bubble:ready', (e, size) => { if (fromBubble(e)) { bubbleSize = size; tryShowBubble(); } });
-ipcMain.on('bubble:hover', (e, on) => { if (fromBubble(e) && overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:hover', !!on); });
-ipcMain.on('overlay:showBubble', (_e, anchor) => { bubbleAnchor = anchor; tryShowBubble(); });
-ipcMain.on('overlay:hideBubble', closeBubble);
+ipcMain.on('bubble:hover', (e, on) => {
+  if (!fromBubble(e)) return;
+  bubbleHovering = !!on;
+  if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:hover', !!on);
+  if (bubbleWin.isVisible()) armDismissBackstop();
+});
+const fromOverlay = (e) => overlayWin && !overlayWin.isDestroyed() && e.sender === overlayWin.webContents;
+ipcMain.on('overlay:showBubble', (e, anchor) => { if (fromOverlay(e)) { bubbleAnchor = anchor; tryShowBubble(); } });
+ipcMain.on('overlay:hideBubble', (e) => { if (fromOverlay(e)) closeBubble(); });
 ipcMain.on('overlay:respond', (e, action) => {
   if (!fromBubble(e) || bubbleAnswered) return;
   bubbleAnswered = true;
   if (overlayWin && !overlayWin.isDestroyed()) overlayWin.webContents.send('overlay:leave', action);
+  // Close the bubble from here (after the "Yay" for a drink) instead of waiting for the avatar,
+  // and end the whole reminder even if the avatar never reports that it walked off.
+  const linger = action === 'drank' ? 1100 : 0;
+  clearTimeout(closeTimer);
+  closeTimer = setTimeout(closeBubble, linger + 150);
+  armWatchdog(linger + OUTRO_MS);
   if (action === 'drank') { store.addDrink(); schedule(); }
   else if (action === 'snooze') schedule(Math.max(1, Number(store.get().snoozeMinutes) || 10) * 60 * 1000);
   sendStatus();
 });
-ipcMain.on('overlay:finished', hideOverlay);
+ipcMain.on('overlay:finished', (e) => { if (fromOverlay(e)) endReminder(); });
 
 // ------------------------------------------------------------------ settings window
 function openSettings() {
@@ -255,6 +320,7 @@ function updateTray() {
     { label: `Glasses today: ${store.todayCount()}`, enabled: false },
     { type: 'separator' },
     { label: 'Remind me now', click: () => showReminder(true) },
+    { label: 'Hide the reminder', visible: activeReminder, click: endReminder },
     { label: 'I just drank water 💧', click: () => { store.addDrink(); schedule(); sendStatus(); } },
     paused
       ? { label: 'Resume reminders', click: () => { pausedUntil = null; schedule(); } }
@@ -281,11 +347,11 @@ app.whenReady().then(() => {
   if (first) store.set({ firstRunDone: true, autoStart: true });
   applyAutoStart();
   createTray();
-  ensureOverlay();
   schedule();
   powerMonitor.on('lock-screen', () => { locked = true; });
-  powerMonitor.on('unlock-screen', () => { locked = false; });
-  powerMonitor.on('resume', () => schedule());
+  powerMonitor.on('unlock-screen', () => { locked = false; refreshReminderWindows(); });
+  powerMonitor.on('resume', () => { refreshReminderWindows(); schedule(); });
+  screen.on('display-metrics-changed', refreshReminderWindows);
   // Auto launch: start silently in the tray and begin reminding. The first launch after
   // installing greets the user once so they can see it is running.
   const fromLogin = process.argv.includes('--hidden');

@@ -6,7 +6,7 @@
 
 **A friendly little character walks onto your screen and reminds you to drink water.**
 
-[![Download](https://img.shields.io/badge/Download-v1.3.0-1f8ee0?style=for-the-badge)](https://github.com/Sabariks092/hyderation-buddy/raw/main/releases/Hydration%20Buddy%20Setup%201.3.0.exe)
+[![Download](https://img.shields.io/badge/Download-v1.3.1-1f8ee0?style=for-the-badge)](https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.3.1/Hydration-Buddy-Setup-1.3.1.exe)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-4cb6f5?style=for-the-badge&logo=windows&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-33-19324a?style=for-the-badge&logo=electron&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-2c8a62?style=for-the-badge)
@@ -65,7 +65,7 @@ characters walks in from the edge of your screen, waves, and shows a friendly me
 
 ## 📥 Install
 
-1. **`Hydration Buddy Setup 1.3.0.exe`** - [Download Hyderation Buddy](https://github.com/Sabariks092/hyderation-buddy/raw/main/releases/Hydration%20Buddy%20Setup%201.3.0.exe).
+1. **`Hydration Buddy Setup 1.3.1.exe`** - [Download Hyderation Buddy](https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.3.1/Hydration-Buddy-Setup-1.3.1.exe).
 2. Run the installer and follow the steps.
 3. Your buddy greets you a few seconds after the first launch. After that, look for the Hydration Buddy icon in the system tray.
 
