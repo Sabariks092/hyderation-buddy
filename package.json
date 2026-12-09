@@ -15,7 +15,8 @@
     "sprites": "node scripts/to-avif.js",
     "check:sprites": "electron scripts/check-sprites.js",
     "icons": "node scripts/make-icons.js",
-    "site:css": "tailwindcss -c tailwind.config.js -i site/input.css -o site/site.css --minify"
+    "site:css": "tailwindcss -c tailwind.config.js -i site/input.css -o site/site.css --minify",
+    "site:deploy": "npm run site:css && node scripts/build-site.js && firebase deploy --only hosting"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
