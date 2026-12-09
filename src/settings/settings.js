@@ -84,7 +84,7 @@
   const cards = avatars.map((a) => {
     const el = document.createElement('div');
     el.className = 'av';
-    el.innerHTML = `<span class="tick">✓</span><span class="badge">Chosen</span><canvas width="264" height="360"></canvas><b>${a.name}</b><small>${a.tagline}</small>`;
+    el.innerHTML = `<span class="tick">✓</span><span class="badge">Chosen</span><canvas width="264" height="360"></canvas><b>Laddoo · ${a.name}</b><small>${a.tagline}</small>`;
     const still = new Image(); still.src = `${BASE}${a.id}/preview.png`;
     el.onclick = () => {
       if (S.avatarMode === 'fixed') return save({ fixedAvatar: a.id });
@@ -154,8 +154,8 @@
     if (document.activeElement !== $('userName')) $('userName').value = S.userName || '';
     $('namePreview').textContent = (S.userName || '').trim() || 'there';
     $('avatarMode').value = S.avatarMode;
-    $('avatarHint').textContent = S.avatarMode === 'fixed' ? 'Click an avatar to choose who always visits.'
-      : 'Click avatars to include or exclude them. ' + (S.avatarMode === 'random' ? 'A different one will pop in each time.' : 'They will take turns.');
+    $('avatarHint').textContent = S.avatarMode === 'fixed' ? 'Click a look to choose how Laddoo always visits.'
+      : 'Click looks to include or exclude them. ' + (S.avatarMode === 'random' ? 'Laddoo will pop in with a different look each time.' : 'Laddoo will take turns through them.');
     cards.forEach(({ a, el }) => {
       const fixed = S.avatarMode === 'fixed';
       el.classList.toggle('off', !fixed && !S.enabledAvatars.includes(a.id));

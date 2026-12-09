@@ -1,12 +1,17 @@
-// Hydration Buddy - main process
+// Sipsitter - main process
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, powerMonitor } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { Store, DEFAULTS } = require('./store');
 const DEFAULT_MESSAGES = require('./messages');
 const manifest = require('./assets/generated/manifest.json');
 
+// The app ID is kept from when the app was called Hydration Buddy, so the installer upgrades
+// that install in place instead of adding a second app.
 const APP_ID = 'com.hydrationbuddy.app';
-const LOGIN_NAME = 'HydrationBuddy';
+const LOGIN_NAME = 'Sipsitter';
+const OLD_LOGIN_NAME = 'HydrationBuddy';
+const OLD_DATA_DIR = 'Hydration Buddy';
 const SIZE_SCALE = { small: 0.6, medium: 0.8, large: 1.0 };
 const ASSETS = path.join(__dirname, 'assets', 'generated');
 
@@ -24,8 +29,24 @@ app.on('second-instance', () => openSettings());
 app.setAppUserModelId(APP_ID);
 
 // ------------------------------------------------------------------ auto start
+// Settings and drinking history live in a folder named after the app. On the first start after
+// the rename, bring them over from the old "Hydration Buddy" folder.
+function migrateOldData() {
+  const dir = app.getPath('userData');
+  if (dir !== path.join(app.getPath('appData'), app.getName())) return; // a custom folder (tests)
+  const old = path.join(app.getPath('appData'), OLD_DATA_DIR);
+  if (old === dir) return;
+  for (const f of ['settings.json', 'state.json']) {
+    const src = path.join(old, f), dst = path.join(dir, f);
+    try {
+      if (fs.existsSync(src) && !fs.existsSync(dst)) { fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync(src, dst); }
+    } catch (err) { console.error('could not copy', f, err); }
+  }
+}
 function applyAutoStart() {
   if (!app.isPackaged) return; // register electron.exe while developing
+  // remove the start-with-Windows entry from before the rename, so the app does not start twice
+  app.setLoginItemSettings({ openAtLogin: false, path: process.execPath, args: ['--hidden'], name: OLD_LOGIN_NAME });
   app.setLoginItemSettings({
     openAtLogin: !!store.get().autoStart,
     path: process.execPath,
@@ -196,7 +217,7 @@ function createBubble(job) {
   const win = new BrowserWindow({
     width: 400, height: 320, show: false, frame: false, transparent: true, resizable: false, movable: false,
     minimizable: false, maximizable: false, skipTaskbar: true, focusable: false, alwaysOnTop: true, hasShadow: false,
-    backgroundColor: '#00000000', title: 'Hydration Buddy Message',
+    backgroundColor: '#00000000', title: 'Sipsitter Message',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
   });
   bubbleWin = win;
@@ -277,7 +298,7 @@ function openSettings() {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.show(); settingsWin.focus(); return; }
   settingsWin = new BrowserWindow({
     width: 900, height: 760, minWidth: 720, minHeight: 600, show: false, autoHideMenuBar: true,
-    title: 'Hydration Buddy – Settings', icon: path.join(ASSETS, 'icon.png'), backgroundColor: '#f3f8fc',
+    title: 'Sipsitter – Settings', icon: path.join(ASSETS, 'icon.png'), backgroundColor: '#f3f8fc',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   settingsWin.loadFile(path.join(__dirname, 'settings', 'settings.html'));
@@ -311,9 +332,9 @@ function updateTray() {
   if (!tray) return;
   const s = store.get();
   const paused = pausedUntil && Date.now() < pausedUntil;
-  const tip = !s.enabled ? 'Hydration Buddy – reminders off'
-    : paused ? `Hydration Buddy – paused until ${fmtTime(pausedUntil)}`
-      : nextAt ? `Hydration Buddy – next reminder at ${fmtTime(nextAt)}` : 'Hydration Buddy';
+  const tip = !s.enabled ? 'Sipsitter – reminders off'
+    : paused ? `Sipsitter – paused until ${fmtTime(pausedUntil)}`
+      : nextAt ? `Sipsitter – next reminder at ${fmtTime(nextAt)}` : 'Sipsitter';
   tray.setToolTip(`${tip}\nGlasses today: ${store.todayCount()}`);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: nextAt && s.enabled ? `Next reminder: ${fmtTime(paused ? pausedUntil : nextAt)}` : 'Reminders are off', enabled: false },
@@ -341,6 +362,7 @@ function createTray() {
 
 // ------------------------------------------------------------------ lifecycle
 app.whenReady().then(() => {
+  migrateOldData();
   store = new Store();
   const s = store.get();
   const first = !s.firstRunDone;
