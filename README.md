@@ -8,7 +8,7 @@
 
 🌐 [sipsitter.web.app](https://sipsitter.web.app)
 
-[![Download](https://img.shields.io/badge/Download-v1.4.0-1f8ee0?style=for-the-badge)](https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.4.0/Sipsitter-Setup-1.4.0.exe)
+[![Download](https://img.shields.io/badge/Download-v1.4.0-1f8ee0?style=for-the-badge)](https://github.com/Sabariks092/sipsitter/releases/download/v1.4.0/Sipsitter-Setup-1.4.0.exe)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-4cb6f5?style=for-the-badge&logo=windows&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-33-19324a?style=for-the-badge&logo=electron&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-2c8a62?style=for-the-badge)
@@ -89,7 +89,7 @@ shows a calm green card: tap **I took a break** and she keeps count for the day.
 
 ## 📥 Install
 
-1. [Download the Sipsitter installer](https://github.com/Sabariks092/hyderation-buddy/releases/download/v1.4.0/Sipsitter-Setup-1.4.0.exe).
+1. [Download the Sipsitter installer](https://github.com/Sabariks092/sipsitter/releases/download/v1.4.0/Sipsitter-Setup-1.4.0.exe).
 2. Run the installer and follow the steps.
 3. Laddoo greets you a few seconds after the first launch. After that, look for the Sipsitter icon in the system tray.
 
@@ -117,8 +117,8 @@ Laddoo is your sipsitter, the little assistant who drops by with a glass-of-wate
 Requires [Node.js](https://nodejs.org) 18 or newer on Windows.
 
 ```bash
-git clone https://github.com/Sabariks092/hyderation-buddy.git
-cd hyderation-buddy
+git clone https://github.com/Sabariks092/sipsitter.git
+cd sipsitter
 npm install
 
 npm start          # run the app in development
